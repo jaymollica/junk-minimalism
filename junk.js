@@ -53,6 +53,7 @@
     let hovered = null;
     let pointer = null;
     let lastFrame = 0;
+    let headerBottom = 0;
     let simTime = Date.now() / 1000;     // seconds; runs at TIME_SCALE
     let skyTop = 0;                      // right ascension at the top of the screen
     let floor = 0;
@@ -72,7 +73,10 @@
 
         const earth = Math.max(w, h * 0.75);          // Earth's radius in px
         const cap = h * 0.16;                         // how much Earth shows
-        const top = Math.max(header.getBoundingClientRect().bottom + 28, h * 0.1);
+        // Keep the header's space reserved while it is hidden, so hiding the
+        // UI doesn't move anything in the sky.
+        if (!header.hidden) headerBottom = header.getBoundingClientRect().bottom;
+        const top = Math.max(headerBottom + 28, h * 0.1);
         const surface = h - cap;
         const rMin = earth + Math.min(h * 0.09, (surface - top) * 0.25);
         const rMax = Math.max(rMin + 40, earth + (surface - top));
@@ -633,7 +637,6 @@
     function setUiHidden(hidden) {
         if (hidden && header.contains(document.activeElement)) document.activeElement.blur();
         header.hidden = hidden;
-        layout();
         statusEl.textContent = hidden ? 'Interface hidden. Press I or Escape to show it.' : 'Interface shown.';
     }
 
