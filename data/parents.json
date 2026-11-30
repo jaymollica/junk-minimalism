@@ -1,0 +1,110 @@
+{
+ "transtage": {
+  "name": "Titan IIIC Transtage",
+  "caption": "A Transtage, the Titan IIIC's upper stage, before flight.",
+  "image": "img/parents/transtage.jpg",
+  "credit": "Public domain, via Wikimedia Commons",
+  "license": "Public domain",
+  "licenseUrl": null,
+  "source": "https://commons.wikimedia.org/wiki/File:Transtage_rocket_stage.jpg"
+ },
+ "intelsat-805": {
+  "name": "Intelsat 805",
+  "caption": "Intelsat 805 inside the nose of its Atlas IIAS rocket before launch in 1998.",
+  "image": "img/parents/intelsat-805.jpg",
+  "credit": "U.S. Department of Defense",
+  "license": "Public domain",
+  "licenseUrl": null,
+  "source": "https://commons.wikimedia.org/wiki/File:Atlas_IIAS_with_Intelsat_805.jpg"
+ },
+ "dscs-2": {
+  "name": "DSCS II satellite",
+  "caption": "Illustration of a DSCS II military communications satellite.",
+  "image": "img/parents/dscs-2.jpg",
+  "credit": "U.S. Air Force",
+  "license": "Public domain",
+  "licenseUrl": null,
+  "source": "https://commons.wikimedia.org/wiki/File:DSCS-2_1.jpg"
+ },
+ "centaur": {
+  "name": "Centaur upper stage",
+  "caption": "A Centaur III upper stage being installed as a display.",
+  "image": "img/parents/centaur.jpg",
+  "credit": "U.S. Space Force / Van Ha",
+  "license": "Public domain",
+  "licenseUrl": null,
+  "source": "https://commons.wikimedia.org/wiki/File:Centaur_Upper_Stage_Installation_Recognizes_Trailblazing_Space_Program_(8706292).jpg"
+ },
+ "msg": {
+  "name": "Meteosat Second Generation",
+  "caption": "MSG-4, the last satellite of the series, being prepared for launch.",
+  "image": "img/parents/msg.jpg",
+  "credit": "ESA",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "source": "https://commons.wikimedia.org/wiki/File:MSG-4_satellite_being_prepared_for_launch.jpg"
+ },
+ "cts": {
+  "name": "CTS (Hermes)",
+  "caption": "The Communications Technology Satellite before its 1976 launch.",
+  "image": "img/parents/cts.jpg",
+  "credit": "NASA",
+  "license": "Public domain",
+  "licenseUrl": null,
+  "source": "https://commons.wikimedia.org/wiki/File:Communication_Technology_Satellite_-_GPN-2003-00011.jpg"
+ },
+ "luch": {
+  "name": "Luch relay satellite",
+  "caption": "A Luch relay satellite on display near Moscow.",
+  "image": "img/parents/luch.jpg",
+  "credit": "Vitaly V. Kuzmin",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://commons.wikimedia.org/wiki/File:Luch_spacecraft_-_ParkPatriot2015part13-493.jpg"
+ },
+ "iue": {
+  "name": "International Ultraviolet Explorer",
+  "caption": "Illustration of the International Ultraviolet Explorer in orbit.",
+  "image": "img/parents/iue.jpg",
+  "credit": "NASA",
+  "license": "Public domain",
+  "licenseUrl": null,
+  "source": "https://commons.wikimedia.org/wiki/File:IUE_1.jpg"
+ },
+ "fengyun-2": {
+  "name": "Fengyun-2 weather satellite",
+  "caption": "Museum model of a Fengyun-2 weather satellite in Shanghai.",
+  "image": "img/parents/fengyun-2.jpg",
+  "credit": "Jakub Hałun",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://commons.wikimedia.org/wiki/File:20090829_Model_of_Fengyun-2_4002.JPG"
+ },
+ "fregat": {
+  "name": "Fregat upper stage",
+  "caption": "A Fregat upper stage on display at the MAKS-2015 air show.",
+  "image": "img/parents/fregat.jpg",
+  "credit": "Vitaly V. Kuzmin",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://commons.wikimedia.org/wiki/File:Fregat_rocket_stage_at_MAKS-2015.jpg"
+ },
+ "breeze-m": {
+  "name": "Breeze-M upper stage",
+  "caption": "Scale models of the Breeze-M (left) and Breeze-KM upper stages.",
+  "image": "img/parents/breeze-m.jpg",
+  "credit": "Pline",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://commons.wikimedia.org/wiki/File:Maquettes_%C3%A9tages_Briz_M_et_KM.jpg"
+ },
+ "ekran": {
+  "name": "Ekran satellite",
+  "caption": "Ekran-M, a later version of Ekran 2, on a 1993 Russian stamp.",
+  "image": "img/parents/ekran.jpg",
+  "credit": "Russian Post",
+  "license": "Public domain",
+  "licenseUrl": null,
+  "source": "https://commons.wikimedia.org/wiki/File:Russia_stamp_1993_%E2%84%96_83.jpg"
+ }
+}

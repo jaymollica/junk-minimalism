@@ -12,6 +12,7 @@ import csv
 import datetime
 import io
 import json
+import re
 import sys
 import urllib.request
 from pathlib import Path
@@ -21,6 +22,31 @@ OUT = ROOT / "data/debris.json"
 SOURCE = "https://celestrak.org/pub/satcat.csv"
 PERIOD_BAND = (1300.0, 1600.0)
 MIN_EXPECTED = 10   # fewer than this means the download or format is wrong
+
+# Which object each fragment came off, by catalog name. The keys match
+# data/parents.json, which holds the photo, caption and credit for each.
+PARENTS_FILE = ROOT / "data/parents.json"
+PARENT_RULES = [
+    (r"^TITAN 3C TRANSTAGE DEB", "transtage"),
+    (r"^INTELSAT 805 DEB", "intelsat-805"),
+    (r"DSCS 2-\d+\) DEB", "dscs-2"),
+    (r"^ATLAS( 5)? CENTAUR DEB", "centaur"),
+    (r"^MSG[ -]?\d DEB", "msg"),
+    (r"^CTS DEB", "cts"),
+    (r"^(COSMOS (1700|1897|2054)|LUCH) DEB$", "luch"),
+    (r"^IUE DEB", "iue"),
+    (r"^FENGYUN 2[A-Z] DEB", "fengyun-2"),
+    (r"^FREGAT DEB", "fregat"),
+    (r"^BREEZE-M DEB", "breeze-m"),
+    (r"^EKRAN \d* ?DEB", "ekran"),
+]
+
+
+def parent_of(name):
+    for pattern, key in PARENT_RULES:
+        if re.search(pattern, name):
+            return key
+    return None
 
 
 def num(value):
@@ -69,6 +95,7 @@ def main():
             "designator": row.get("OBJECT_ID"),
             "country": row.get("OWNER"),
             "launch": row.get("LAUNCH_DATE"),
+            "parent": parent_of(row.get("OBJECT_NAME") or ""),
             "size": size,
             "sizeMeasured": measured,
             "apogee": apogee,
@@ -85,10 +112,13 @@ def main():
     doc = {
         "source": SOURCE,
         "updated": datetime.date.today().isoformat(),
+        "parents": json.loads(PARENTS_FILE.read_text()),
         "pieces": pieces,
     }
     OUT.write_text(json.dumps(doc, indent=1) + "\n")
-    print(f"{len(pieces)} debris objects (of {len(rows)} catalogued) -> {OUT}")
+    pictured = sum(1 for p in pieces if p["parent"])
+    print(f"{len(pieces)} debris objects (of {len(rows)} catalogued), "
+          f"{pictured} with a parent photo -> {OUT}")
 
 
 if __name__ == "__main__":

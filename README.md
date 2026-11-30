@@ -39,6 +39,7 @@ No dependencies and no build step: `index.html`, `style.css` and `junk.js` (canv
 
 - `data/debris.json` is what the page loads. It is generated, don't edit it by hand.
 - `python3 tools/refresh.py` downloads the current CelesTrak catalog and rebuilds `data/debris.json`.
+- `data/parents.json` and `img/parents/` hold a picture, caption and credit for the satellite or rocket stage each fragment came off, where a freely licensed one exists on Wikimedia Commons. `PARENT_RULES` in `tools/refresh.py` matches fragments to them by catalog name.
 - `data/raw/satcat-2020.json` is the original 2020 space-track export, kept for the record.
 - `tools/og.svg` is the source of the share image: `rsvg-convert -w 1200 -h 630 tools/og.svg -o og.png`.
 

@@ -32,6 +32,9 @@
     const moreContrast = window.matchMedia('(prefers-contrast: more)');
 
     let pieces = [];
+    let parents = {};
+    let carded = null;
+    let lastHeld = null;
     let pulses = [];
     let view = { w: 0, h: 0, cx: 0, cy: 0, earth: 0, rMin: 0, rMax: 0 };
     let playing = !reducedMotion.matches;
@@ -151,7 +154,18 @@
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.setAttribute('aria-pressed', 'false');
+            const parent = parents[p.data.parent];
+            const thumb = document.createElement(parent ? 'img' : 'span');
+            thumb.className = 'thumb';
+            if (parent) {
+                thumb.src = parent.image;
+                thumb.alt = '';
+                thumb.loading = 'lazy';
+                thumb.width = 56;
+                thumb.height = 56;
+            }
             const text = document.createElement('span');
+            text.className = 'text';
             const name = document.createElement('span');
             name.className = 'name';
             name.textContent = p.data.name;
@@ -159,10 +173,16 @@
             meta.className = 'meta';
             meta.textContent = describe(p.data).join(' · ');
             text.append(name, meta);
+            if (parent) {
+                const from = document.createElement('span');
+                from.className = 'meta';
+                from.textContent = `Pictured: ${parent.caption}`;
+                text.append(from);
+            }
             const state = document.createElement('span');
             state.className = 'state';
             state.textContent = 'Drifting';
-            btn.append(text, state);
+            btn.append(thumb, text, state);
             btn.addEventListener('click', () => toggleHold(p));
             li.append(btn);
             piecesEl.append(li);
@@ -172,11 +192,62 @@
 
     function toggleHold(p) {
         p.held = !p.held;
+        if (p.held) lastHeld = p;
         if (p.button) {
             p.button.setAttribute('aria-pressed', String(p.held));
             p.button.querySelector('.state').textContent = p.held ? 'Held' : 'Drifting';
         }
         statusEl.textContent = `${p.data.name} ${p.held ? 'held' : 'released'}.`;
+    }
+
+    // ---------- parent photo card ----------
+
+    const card = document.getElementById('card');
+    const cardImg = card.querySelector('img');
+    const cardName = card.querySelector('.card-name');
+    const cardCaption = card.querySelector('.card-caption');
+    const cardCredit = card.querySelector('.card-credit');
+
+    // Shows what the hovered fragment came off, or failing that the fragment
+    // most recently held.
+    function updateCard() {
+        let p = hovered;
+        if (!p && lastHeld && lastHeld.held) p = lastHeld;
+        if (p && !parents[p.data.parent]) p = null;
+        if (p === carded) return;
+        carded = p;
+        if (!p) {
+            card.hidden = true;
+            return;
+        }
+        const parent = parents[p.data.parent];
+        cardImg.src = parent.image;
+        cardName.textContent = `From: ${parent.name}`;
+        cardCaption.textContent = parent.caption;
+        cardCredit.textContent = `${parent.credit} · ${parent.license}`;
+        card.hidden = false;
+    }
+
+    function buildCredits() {
+        const list = document.getElementById('credits');
+        list.textContent = '';
+        for (const parent of Object.values(parents)) {
+            const li = document.createElement('li');
+            const link = document.createElement('a');
+            link.href = parent.source;
+            link.textContent = parent.name;
+            li.append(link, `: ${parent.credit}, `);
+            if (parent.licenseUrl) {
+                const lic = document.createElement('a');
+                lic.href = parent.licenseUrl;
+                lic.textContent = parent.license;
+                li.append(lic);
+            } else {
+                li.append(parent.license.toLowerCase());
+            }
+            li.append('.');
+            list.append(li);
+        }
     }
 
     // ---------- sound ----------
@@ -416,6 +487,7 @@
         if (playing) step(dt);
         hovered = pointer ? pieceAt(pointer.x, pointer.y) : null;
         canvas.style.cursor = hovered ? 'pointer' : 'default';
+        updateCard();
         draw(dt);
         requestAnimationFrame(frame);
     }
@@ -433,7 +505,9 @@
         })
         .then(doc => {
             const rows = Array.isArray(doc) ? doc : doc.pieces;
+            parents = doc.parents || {};
             prepare(rows);
+            buildCredits();
             const note = document.getElementById('data-note');
             if (note) {
                 note.textContent = `${rows.length} fragments are in the sky` +

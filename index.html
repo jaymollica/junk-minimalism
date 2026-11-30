@@ -25,7 +25,7 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <meta name="theme-color" content="#c8b40a">
     <link rel="stylesheet" href="style.css">
-    <script defer src="https://analytics.vaguespac.es/script.js" data-website-id="UMAMI-WEBSITE-ID-PENDING"></script>
+    <script defer src="https://analytics.vaguespac.es/script.js" data-website-id="55faaa65-6ea9-486d-8105-66e6abf72e33"></script>
 </head>
 <body>
     <canvas id="sky" role="img" aria-label="Green dots, each a piece of space debris, drift in slow arcs above the curve of a pink Earth."></canvas>
@@ -42,6 +42,15 @@
             <button type="button" id="open-about">About</button>
         </nav>
     </header>
+
+    <figure id="card" hidden aria-hidden="true">
+        <img src="" alt="">
+        <figcaption>
+            <span class="card-name"></span>
+            <span class="card-caption"></span>
+            <span class="card-credit"></span>
+        </figcaption>
+    </figure>
 
     <p id="status" class="sr-only" role="status"></p>
 
@@ -69,6 +78,9 @@
         </ul>
         <p>Click, tap, or use the Debris list to hold a fragment still. Held fragments turn orange and keep their name showing.</p>
         <p>Data: the satellite catalog from <a href="https://celestrak.org/satcat/">CelesTrak</a>, filtered to debris still in orbit with a period of 1,300 to 1,600 minutes: the geostationary belt and the graveyard orbits around it. The catalog does not say where each fragment is right now, so starting positions are random. <span id="data-note"></span></p>
+        <p>Hovering over or holding a fragment shows the satellite or rocket stage it came off, where a freely licensed picture exists. Nobody has photographed the fragments themselves.</p>
+        <h3>Picture credits</h3>
+        <ul id="credits" class="key"></ul>
         <p>By <a href="https://vaguespac.es/">Jay Mollica</a>. Source on <a href="https://github.com/jaymollica/junk-minimalism">GitHub</a>.</p>
     </dialog>
 
