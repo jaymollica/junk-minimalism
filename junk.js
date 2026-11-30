@@ -1,4 +1,4 @@
-// Junk — a wind chime of space debris.
+// Junk Minimalism — a wind chime of space debris.
 // Each fragment rides an ellipse around an Earth whose centre sits far below
 // the window, so only the top of every orbit crosses the screen. Entering and leaving the
 // window rings a bell.

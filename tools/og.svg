@@ -3,17 +3,17 @@
   <circle cx="600" cy="1730" r="1200" fill="#ffc0cb"/>
   <g fill="#00ff7f">
     <circle cx="205" cy="372" r="9"/>
-    <circle cx="318" cy="250" r="9"/>
+    <circle cx="905" cy="128" r="9"/>
     <circle cx="452" cy="398" r="18"/>
-    <circle cx="560" cy="300" r="9"/>
-    <circle cx="668" cy="196" r="9"/>
+    <circle cx="640" cy="372" r="9"/>
+    <circle cx="1085" cy="300" r="9"/>
     <circle cx="742" cy="412" r="9"/>
     <circle cx="858" cy="318" r="27"/>
     <circle cx="968" cy="226" r="9"/>
     <circle cx="1030" cy="404" r="9"/>
   </g>
-  <circle cx="560" cy="300" r="9" fill="#ffa500"/>
-  <circle cx="560" cy="300" r="17" fill="none" stroke="#1a1700" stroke-width="3"/>
-  <text x="120" y="150" font-family="Liberation Sans, Helvetica, Arial, sans-serif" font-weight="700" font-size="112" letter-spacing="-3" fill="#1a1700">JUNK</text>
-  <text x="124" y="198" font-family="Liberation Sans, Helvetica, Arial, sans-serif" font-size="32" fill="#1a1700">A wind chime made of space debris.</text>
+  <circle cx="640" cy="372" r="9" fill="#ffa500"/>
+  <circle cx="640" cy="372" r="17" fill="none" stroke="#1a1700" stroke-width="3"/>
+  <text font-family="Liberation Sans, Helvetica, Arial, sans-serif" font-weight="700" font-size="100" letter-spacing="-3" fill="#1a1700"><tspan x="120" y="140">JUNK</tspan><tspan x="120" y="232">MINIMALISM</tspan></text>
+  <text x="124" y="284" font-family="Liberation Sans, Helvetica, Arial, sans-serif" font-size="32" fill="#1a1700">A wind chime made of space debris.</text>
 </svg>
