@@ -49,22 +49,21 @@ canvas#sky {
 
 .bar[hidden] { display: none; }
 
-#show-ui {
-    position: fixed;
-    top: max(16px, env(safe-area-inset-top));
-    right: max(16px, env(safe-area-inset-right));
-    transition: opacity 0.6s;
+.title .hint {
+    margin-top: 8px;
+    font-size: 13px;
 }
 
-#show-ui[hidden] { display: none; }
+.hint kbd {
+    font: inherit;
+    font-weight: 700;
+    padding: 0 5px;
+    border: 1.5px solid var(--ink);
+}
 
-#show-ui.idle { opacity: 0; }
-
-#show-ui.idle:hover,
-#show-ui:focus-visible { opacity: 1; }
-
-@media (prefers-reduced-motion: reduce) {
-    #show-ui { transition: none; }
+/* No keyboard, no shortcut: don't advertise it on touch-only devices. */
+@media (hover: none) and (pointer: coarse) {
+    .title .hint { display: none; }
 }
 
 .title h1 {

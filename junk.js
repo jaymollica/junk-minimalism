@@ -628,49 +628,21 @@
 
     // ---------- hide UI ----------
 
-    // Hiding the UI leaves only the sky. Press I (or Escape) to bring it back.
-    // For touch and mouse there is a Show UI button, but it stays invisible
-    // until you tap or click empty sky, then fades again.
-    const hideBtn = document.getElementById('hide-ui');
-    const showBtn = document.getElementById('show-ui');
-    let idleTimer = 0;
-
-    function wake() {
-        if (showBtn.hidden) return;
-        showBtn.classList.remove('idle');
-        clearTimeout(idleTimer);
-        idleTimer = setTimeout(() => showBtn.classList.add('idle'), 3000);
-    }
-
-    function setUiHidden(hidden, viaKey) {
+    // Pressing I hides the header and leaves only the sky; I or Escape brings
+    // it back.
+    function setUiHidden(hidden) {
+        if (hidden && header.contains(document.activeElement)) document.activeElement.blur();
         header.hidden = hidden;
-        showBtn.hidden = !hidden;
         layout();
-        clearTimeout(idleTimer);
-        if (!hidden) {
-            hideBtn.focus();
-        } else if (viaKey) {
-            // Keyboard users have the key to come back, so show nothing at all.
-            showBtn.classList.add('idle');
-            if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
-        } else {
-            showBtn.focus();
-            wake();
-        }
         statusEl.textContent = hidden ? 'Interface hidden. Press I or Escape to show it.' : 'Interface shown.';
     }
 
-    hideBtn.addEventListener('click', () => setUiHidden(true, false));
-    showBtn.addEventListener('click', () => setUiHidden(false, false));
-    canvas.addEventListener('click', e => {
-        if (!pieceAt(e.clientX, e.clientY)) wake();
-    });
     window.addEventListener('keydown', e => {
         if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
         const typing = e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
         if (typing) return;
-        if (e.key === 'i' || e.key === 'I') setUiHidden(!header.hidden, true);
-        else if (e.key === 'Escape' && header.hidden) setUiHidden(false, true);
+        if (e.key === 'i' || e.key === 'I') setUiHidden(!header.hidden);
+        else if (e.key === 'Escape' && header.hidden) setUiHidden(false);
     });
 
     // ---------- run ----------
