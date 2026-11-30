@@ -628,9 +628,9 @@
 
     // ---------- hide UI ----------
 
-    // Hiding the UI leaves only the sky. A Show UI button stays in the corner;
-    // it fades out when nothing is happening and comes back on any movement,
-    // touch, key press or keyboard focus. Escape also brings the UI back.
+    // Hiding the UI leaves only the sky. Press I (or Escape) to bring it back.
+    // For touch and mouse there is a Show UI button, but it stays invisible
+    // until you tap or click empty sky, then fades again.
     const hideBtn = document.getElementById('hide-ui');
     const showBtn = document.getElementById('show-ui');
     let idleTimer = 0;
@@ -642,27 +642,35 @@
         idleTimer = setTimeout(() => showBtn.classList.add('idle'), 3000);
     }
 
-    function setUiHidden(hidden) {
+    function setUiHidden(hidden, viaKey) {
         header.hidden = hidden;
         showBtn.hidden = !hidden;
         layout();
-        if (hidden) {
+        clearTimeout(idleTimer);
+        if (!hidden) {
+            hideBtn.focus();
+        } else if (viaKey) {
+            // Keyboard users have the key to come back, so show nothing at all.
+            showBtn.classList.add('idle');
+            if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+        } else {
             showBtn.focus();
             wake();
-        } else {
-            clearTimeout(idleTimer);
-            hideBtn.focus();
         }
-        statusEl.textContent = hidden ? 'Interface hidden. Press Escape to show it.' : 'Interface shown.';
+        statusEl.textContent = hidden ? 'Interface hidden. Press I or Escape to show it.' : 'Interface shown.';
     }
 
-    hideBtn.addEventListener('click', () => setUiHidden(true));
-    showBtn.addEventListener('click', () => setUiHidden(false));
-    for (const type of ['pointermove', 'pointerdown', 'keydown']) {
-        window.addEventListener(type, wake, { passive: true });
-    }
+    hideBtn.addEventListener('click', () => setUiHidden(true, false));
+    showBtn.addEventListener('click', () => setUiHidden(false, false));
+    canvas.addEventListener('click', e => {
+        if (!pieceAt(e.clientX, e.clientY)) wake();
+    });
     window.addEventListener('keydown', e => {
-        if (e.key === 'Escape' && header.hidden && !document.querySelector('dialog[open]')) setUiHidden(false);
+        if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+        const typing = e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+        if (typing) return;
+        if (e.key === 'i' || e.key === 'I') setUiHidden(!header.hidden, true);
+        else if (e.key === 'Escape' && header.hidden) setUiHidden(false, true);
     });
 
     // ---------- run ----------
