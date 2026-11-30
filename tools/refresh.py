@@ -5,7 +5,8 @@
 
 With no argument it downloads https://celestrak.org/pub/satcat.csv (no login
 needed). Keeps debris that is still in orbit around Earth with a period of
-1430-1450 minutes, the same band as space-track's Geosynchronous Report.
+1300-1600 minutes: the geostationary belt plus the graveyard and drift
+orbits either side of it.
 """
 import csv
 import datetime
@@ -18,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data/debris.json"
 SOURCE = "https://celestrak.org/pub/satcat.csv"
-PERIOD_BAND = (1430.0, 1450.0)
+PERIOD_BAND = (1300.0, 1600.0)
 MIN_EXPECTED = 10   # fewer than this means the download or format is wrong
 
 
@@ -57,7 +58,7 @@ def main():
         if row.get("ORBIT_CENTER") != "EA":
             continue
         period, apogee = num(row.get("PERIOD")), num(row.get("APOGEE"))
-        if period is None or apogee is None:
+        if period is None or apogee is None or num(row.get("PERIGEE")) is None:
             continue
         if not PERIOD_BAND[0] <= period <= PERIOD_BAND[1]:
             continue

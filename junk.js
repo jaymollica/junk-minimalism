@@ -1,6 +1,6 @@
 // Junk — a wind chime of space debris.
-// Each fragment circles an Earth whose centre sits far below the window, so
-// only the top of every orbit crosses the screen. Entering and leaving the
+// Each fragment rides an ellipse around an Earth whose centre sits far below
+// the window, so only the top of every orbit crosses the screen. Entering and leaving the
 // window rings a bell.
 
 (() => {
@@ -9,12 +9,14 @@
     const COLOR = { field: '#c8b40a', earth: '#ffc0cb', junk: '#00ff7f', held: '#ffa500', ink: '#1a1700' };
     const DOT_RADIUS = { SMALL: 5, MEDIUM: 10, LARGE: 15 };
     const HIT_RADIUS = 24;               // generous target for fingers
-    const REVOLUTION = [240, 660];       // seconds per lap, fastest to slowest
+    const SECONDS_PER_MINUTE = 0.5;      // a real minute of orbit takes this long, so a day is ~12 min
+    const GEO_ALTITUDE = 35786;          // km, the geostationary belt
+    const ALTITUDE_KNEE = 500;           // km either side of the belt drawn roughly to scale
     const PITCHES = [62, 64, 68, 71];    // D, E, G#, B as MIDI notes in octave 4
     const OCTAVE = { SMALL: 1, MEDIUM: 0, LARGE: -1 };
     const COUNTRY = {
         US: 'United States', CIS: 'USSR / Russia', PRC: 'China', CA: 'Canada', ESA: 'ESA',
-        ITSO: 'Intelsat', FR: 'France', JPN: 'Japan', IND: 'India', UK: 'United Kingdom',
+        ITSO: 'Intelsat', EUME: 'EUMETSAT', FR: 'France', JPN: 'Japan', IND: 'India', UK: 'United Kingdom',
         GER: 'Germany', IT: 'Italy', EUTE: 'Eutelsat', SES: 'SES', AB: 'Arabsat',
     };
 
@@ -56,15 +58,26 @@
         view = { w, h, cx: w / 2, cy: surface + earth, earth, rMin, rMax };
 
         for (const p of pieces) {
-            p.orbit = view.rMin + p.altitude * (view.rMax - view.rMin);
+            const near = view.rMin + p.low * (view.rMax - view.rMin);
+            const far = view.rMin + p.high * (view.rMax - view.rMin);
+            p.a = (near + far) / 2;
+            p.e = (far - near) / (far + near);
             place(p);
             p.visible = inView(p);
         }
     }
 
+    // Earth sits at one focus of the ellipse. Solving Kepler's equation makes
+    // the fragment hurry through perigee and linger at apogee.
     function place(p) {
-        p.x = view.cx + p.orbit * Math.cos(p.angle);
-        p.y = view.cy + p.orbit * Math.sin(p.angle);
+        let E = p.anomaly;
+        for (let i = 0; i < 5; i++) {
+            E -= (E - p.e * Math.sin(E) - p.anomaly) / (1 - p.e * Math.cos(E));
+        }
+        const r = p.a * (1 - p.e * Math.cos(E));
+        const nu = 2 * Math.atan2(Math.sqrt(1 + p.e) * Math.sin(E / 2), Math.sqrt(1 - p.e) * Math.cos(E / 2));
+        p.x = view.cx + r * Math.cos(p.turn + nu);
+        p.y = view.cy + r * Math.sin(p.turn + nu);
     }
 
     function inView(p) {
@@ -74,32 +87,34 @@
     // ---------- data ----------
 
     function prepare(rows) {
-        const apogees = rows.map(d => d.apogee);
-        const periods = rows.map(d => d.period);
-        const aMin = Math.min(...apogees);
-        const aMax = Math.max(...apogees);
-        const pMin = Math.min(...periods);
-        const pMax = Math.max(...periods);
-        // Most debris sits within a few hundred km of the geostationary belt and
-        // a couple of strays ride far above it; a log scale keeps both readable.
-        const lift = a => Math.log1p((a - aMin) / 300);
-        const liftMax = lift(aMax) || 1;
+        // Most debris stays within a few thousand km of the geostationary belt
+        // while a few strays swing far above and below it. A log scale centred
+        // on the belt keeps both readable.
+        const lift = alt => {
+            const d = alt - GEO_ALTITUDE;
+            return Math.sign(d) * Math.log1p(Math.abs(d) / ALTITUDE_KNEE);
+        };
+        const floor = Math.min(...rows.map(d => lift(d.perigee)));
+        const ceiling = Math.max(...rows.map(d => lift(d.apogee)));
+        const span = (ceiling - floor) || 1;
 
         pieces = rows.map(d => {
             const size = DOT_RADIUS[d.size] ? d.size : 'SMALL';
-            const slow = pMax > pMin ? (d.period - pMin) / (pMax - pMin) : 0.5;
-            const lap = REVOLUTION[0] + slow * (REVOLUTION[1] - REVOLUTION[0]);
             return {
                 data: d,
                 size,
                 r: DOT_RADIUS[size],
-                altitude: lift(d.apogee) / liftMax,
-                angle: Math.random() * Math.PI * 2,
-                speed: (Math.PI * 2) / lap,
+                low: (lift(d.perigee) - floor) / span,
+                high: (lift(d.apogee) - floor) / span,
+                // The catalog does not say where a fragment is on its orbit or
+                // which way the ellipse points, so both start at random.
+                anomaly: Math.random() * Math.PI * 2,
+                turn: Math.random() * Math.PI * 2,
+                speed: (Math.PI * 2) / (d.period * SECONDS_PER_MINUTE),
                 midi: PITCHES[d.id % PITCHES.length] + 12 * OCTAVE[size],
                 held: false,
                 visible: false,
-                orbit: 0, x: 0, y: 0,
+                a: 0, e: 0, x: 0, y: 0,
                 button: null,
             };
         });
@@ -113,7 +128,8 @@
     function describe(d) {
         const year = d.launch ? d.launch.slice(0, 4) : null;
         const country = COUNTRY[d.country] || d.country;
-        return [country, year && `launched ${year}`, `apogee ${Math.round(d.apogee).toLocaleString('en-US')} km`]
+        const km = n => Math.round(n).toLocaleString('en-US');
+        return [country, year && `launched ${year}`, `${km(d.perigee)} to ${km(d.apogee)} km up`]
             .filter(Boolean).join(' · ');
     }
 
@@ -197,7 +213,7 @@
         const midi = p.midi - (entering ? 0 : 12);
         const freq = 440 * Math.pow(2, (midi - 69) / 12);
         const bus = ac.createGain();
-        bus.gain.value = 0.32;
+        bus.gain.value = 0.26;
         let out = bus;
         if (ac.createStereoPanner) {
             const pan = ac.createStereoPanner();
@@ -252,7 +268,7 @@
     function step(dt) {
         for (const p of pieces) {
             if (p.held) continue;
-            p.angle = (p.angle + p.speed * dt) % (Math.PI * 2);
+            p.anomaly = (p.anomaly + p.speed * dt) % (Math.PI * 2);
             place(p);
             const now = inView(p);
             if (now !== p.visible) {

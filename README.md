@@ -2,7 +2,7 @@
 
 After decades of activity in space, humanity has littered Earth's orbit with thousands of pieces of space junk. A [recent article in the New Yorker](https://www.newyorker.com/magazine/2020/09/28/the-elusive-peril-of-space-junk) outlines the implications this junk has on our exploration of space.
 
-In this visualization I have tried to flip the perception of junk from excessive to minimalist. Using data from space-track.org, I have mapped the orbits of the catalogued pieces of space junk into a minimalist wind chime. Each green circle is a piece of debris that will chime as it enters or exits the browser window. Their radius and octave are determined by the size classification from the data (small, medium, large), their speed is determined by their period (the time it takes them to orbit the Earth), and the radius of the orbit is determined by their apogee, or the furthest point their orbit takes them from Earth. Each piece keeps its own pitch: D, E, G# or B.
+In this visualization I have tried to flip the perception of junk from excessive to minimalist. Using data from space-track.org, I have mapped the orbits of the catalogued pieces of space junk into a minimalist wind chime. Each green circle is a piece of debris that will chime as it enters or exits the browser window. Their radius and octave are determined by the size classification from the data (small, medium, large), their speed is their real period (the time it takes them to orbit the Earth) sped up so a day passes in about twelve minutes, and their path is an ellipse between their perigee and apogee, the nearest and furthest points their orbit takes them from Earth. Distances are log-compressed around the geostationary belt, and starting positions and the orientation of each ellipse are random because the catalog doesn't include them. Each piece keeps its own pitch: D, E, G# or B.
 
 Clicking on a piece of debris will freeze it in time, with a second click it will resume its orbit. Hovering names it. The Debris list does the same from the keyboard.
 
@@ -12,7 +12,7 @@ h/t to Craig for setting me straight with the preprocessing / order of operation
 
 ## Data
 
-The data comes from [CelesTrak's satellite catalog](https://celestrak.org/satcat/) (`https://celestrak.org/pub/satcat.csv`, no login needed), filtered to objects classified as debris that are still in orbit around Earth with a period of 1430 to 1450 minutes. That is the same band as the Geosynchronous Report on [space-track.org](https://www.space-track.org/), which the first version of this piece used.
+The data comes from [CelesTrak's satellite catalog](https://celestrak.org/satcat/) (`https://celestrak.org/pub/satcat.csv`, no login needed), filtered to objects classified as debris that are still in orbit around Earth with a period of 1300 to 1600 minutes: the geostationary belt plus the graveyard and drift orbits either side of it. The first version of this piece used the narrower 1430 to 1450 minute band of the Geosynchronous Report on [space-track.org](https://www.space-track.org/).
 
 CelesTrak gives a radar cross-section in square metres rather than a size class, so sizes are bucketed with space-track's thresholds: under 0.1 m² is small, 0.1 to 1 m² is medium, over 1 m² is large. Many fragments have no measurement and are drawn small.
 
