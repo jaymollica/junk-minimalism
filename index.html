@@ -1,18 +1,78 @@
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-        <meta charset="utf-8"/>
-        <meta name="viewport" content="width=device-width">
-        <link href="https://fonts.googleapis.com/css2?family=Hind:wght@300;400;500;600;700&family=Roboto:ital,wght@0,100;0,300;0,400;0,500;0,700;0,900;1,100;1,300;1,400;1,500;1,700;1,900&display=swap" rel="stylesheet">
-		<link rel="stylesheet" type="text/css" href="style.css" />
-        <title>Space Junk</title>
-    </head>
-    <body>
-        
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Junk — a wind chime of space debris</title>
+    <meta name="description" content="Pieces of geosynchronous space junk, mapped from space-track.org data into a minimalist wind chime. Each one rings as it drifts in and out of view.">
+    <link rel="canonical" href="https://junk.vaguespac.es/">
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.1.9/p5.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.1.9/addons/p5.sound.min.js"></script>
-    <script src="orbiter.js"></script>
-    <script src="script.js"></script>
-    </body>
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Junk">
+    <meta property="og:title" content="Junk — a wind chime of space debris">
+    <meta property="og:description" content="Pieces of geosynchronous space junk, mapped into a minimalist wind chime. Each one rings as it drifts in and out of view.">
+    <meta property="og:url" content="https://junk.vaguespac.es/">
+    <meta property="og:image" content="https://junk.vaguespac.es/og.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Green dots arc over a pink Earth on a mustard yellow field, beside the word Junk.">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Junk — a wind chime of space debris">
+    <meta name="twitter:description" content="Pieces of geosynchronous space junk, mapped into a minimalist wind chime. Each one rings as it drifts in and out of view.">
+    <meta name="twitter:image" content="https://junk.vaguespac.es/og.png">
+
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <meta name="theme-color" content="#c8b40a">
+    <link rel="stylesheet" href="style.css">
+    <script defer src="https://analytics.vaguespac.es/script.js" data-website-id="UMAMI-WEBSITE-ID-PENDING"></script>
+</head>
+<body>
+    <canvas id="sky" role="img" aria-label="Green dots, each a piece of space debris, drift in slow arcs above the curve of a pink Earth."></canvas>
+
+    <header class="bar">
+        <div class="title">
+            <h1>Junk</h1>
+            <p id="tagline">A wind chime made of space debris.</p>
+        </div>
+        <nav class="controls" aria-label="Controls">
+            <button type="button" id="sound" class="primary">Start sound</button>
+            <button type="button" id="motion">Pause</button>
+            <button type="button" id="open-list">Debris</button>
+            <button type="button" id="open-about">About</button>
+        </nav>
+    </header>
+
+    <p id="status" class="sr-only" role="status"></p>
+
+    <dialog id="list" aria-labelledby="list-title">
+        <div class="dialog-head">
+            <h2 id="list-title">Debris</h2>
+            <button type="button" class="close" data-close>Close</button>
+        </div>
+        <p>Hold a piece to freeze it in place. Release it to let it drift on. You can also click or tap any dot in the sky.</p>
+        <ul id="pieces"></ul>
+    </dialog>
+
+    <dialog id="about" aria-labelledby="about-title">
+        <div class="dialog-head">
+            <h2 id="about-title">About</h2>
+            <button type="button" class="close" data-close>Close</button>
+        </div>
+        <p>After decades of activity in space, humanity has littered Earth's orbit with thousands of pieces of junk. <a href="https://www.newyorker.com/magazine/2020/09/28/the-elusive-peril-of-space-junk">The New Yorker has a good account</a> of what that means for getting off the planet.</p>
+        <p>This piece flips junk from excessive to minimalist. Every green dot is a real fragment in geosynchronous orbit, and it chimes as it enters and again as it leaves the window.</p>
+        <ul class="key">
+            <li><strong>Height of the arc</strong> is the apogee, the farthest the fragment gets from Earth.</li>
+            <li><strong>Speed</strong> is the orbital period. Shorter periods move faster.</li>
+            <li><strong>Size and octave</strong> follow the radar cross-section class: small pieces ring high, large ones low.</li>
+            <li><strong>Pitch</strong> is fixed per fragment, one of D, E, G♯ or B.</li>
+        </ul>
+        <p>Click, tap, or use the Debris list to hold a fragment still. Held fragments turn orange and keep their name showing.</p>
+        <p>Data: the Geosynchronous Report from <a href="https://www.space-track.org/">space-track.org</a>, filtered to objects classified as debris. <span id="data-note"></span></p>
+        <p>By <a href="https://vaguespac.es/">Jay Mollica</a>. Source on <a href="https://github.com/jaymollica/junk-minimalism">GitHub</a>.</p>
+    </dialog>
+
+    <noscript><p class="noscript">Junk is an animated sound piece and needs JavaScript to run.</p></noscript>
+    <script src="junk.js"></script>
+</body>
 </html>
