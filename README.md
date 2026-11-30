@@ -77,7 +77,7 @@ No dependencies and no build step: `index.html`, `style.css` and `junk.js` (canv
 - `python3 tools/refresh.py --snapshot` writes `data/debris.json`, the snapshot committed with the code.
 - `data/parents.json` and `img/parents/` hold a picture, caption and credit for the satellite or rocket stage each fragment came off, where a freely licensed one exists on Wikimedia Commons. `PARENT_RULES` in `tools/refresh.py` matches fragments to them by catalog name.
 - `data/raw/satcat-2020.json` is the original 2020 space-track export, kept for the record.
-- `tools/og.svg` is the source of the share image: `rsvg-convert -w 1200 -h 630 tools/og.svg -o og.png`.
+- `og.jpg` is the share image: a 1200×630 capture of the page with the interface hidden, on the 20 January 2026 storm readings.
 
 The first version of this piece (p5.js) is in the git history before the rebuild.
 
