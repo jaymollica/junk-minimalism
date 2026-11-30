@@ -2,7 +2,7 @@
 
 After decades of activity in space, humanity has littered Earth's orbit with thousands of pieces of space junk. A [recent article in the New Yorker](https://www.newyorker.com/magazine/2020/09/28/the-elusive-peril-of-space-junk) outlines the implications this junk has on our exploration of space.
 
-In this visualization I have tried to flip the perception of junk from excessive to minimalist. Using data from space-track.org, I have mapped the orbits of the catalogued pieces of space junk into a minimalist wind chime. Each green circle is a piece of debris that will chime as it enters or exits the browser window. Their radius and octave are determined by the size classification from the data (small, medium, large), their speed is their real period (the time it takes them to orbit the Earth) sped up so a day passes in about twelve minutes, and their path is an ellipse between their perigee and apogee, the nearest and furthest points their orbit takes them from Earth. Distances are log-compressed around the geostationary belt, and starting positions and the orientation of each ellipse are random because the catalog doesn't include them. Their pitch is determined by their inclination, the tilt of the orbit away from the equator: the flattest quarter ring D, then E, then G#, and the most tilted quarter ring B.
+In this visualization I have tried to flip the perception of junk from excessive to minimalist. Using data from space-track.org, I have mapped the orbits of the catalogued pieces of space junk into a minimalist wind chime. Each green circle is a piece of debris that will chime as it enters or exits the browser window. Their radius and octave are determined by the size classification from the data (small, medium, large), and their position and speed are real: each piece is propagated (simple two-body motion) from its latest published orbital elements, with time running 120 times fast so a day passes in twelve minutes. The view looks along Earth's axis at the equatorial plane and opens on the stretch of the belt over the prime meridian at that moment. Distances from Earth are log-compressed around the geostationary belt. Pieces with no published elements keep their catalogued orbit and are placed on it at random. Their pitch is determined by their inclination, the tilt of the orbit away from the equator: the flattest quarter ring D, then E, then G#, and the most tilted quarter ring B.
 
 Clicking on a piece of debris will freeze it in time, with a second click it will resume its orbit. Hovering names it. The Debris list does the same from the keyboard.
 
@@ -37,8 +37,9 @@ Here is an example of the data per piece of junk:
 
 No dependencies and no build step: `index.html`, `style.css` and `junk.js` (canvas + Web Audio).
 
-- `data/debris.json` is what the page loads. It is generated, don't edit it by hand.
-- `python3 tools/refresh.py` downloads the current CelesTrak catalog and rebuilds `data/debris.json`.
+- The page loads `data/live.json` if it exists and falls back to `data/debris.json`. Both are generated, don't edit them by hand.
+- `python3 tools/refresh.py` downloads the current CelesTrak catalog and orbital elements and writes `data/live.json`, which is not in git. A daily cron job runs it on the server.
+- `python3 tools/refresh.py --snapshot` writes `data/debris.json`, the snapshot committed with the code.
 - `data/parents.json` and `img/parents/` hold a picture, caption and credit for the satellite or rocket stage each fragment came off, where a freely licensed one exists on Wikimedia Commons. `PARENT_RULES` in `tools/refresh.py` matches fragments to them by catalog name.
 - `data/raw/satcat-2020.json` is the original 2020 space-track export, kept for the record.
 - `tools/og.svg` is the source of the share image: `rsvg-convert -w 1200 -h 630 tools/og.svg -o og.png`.

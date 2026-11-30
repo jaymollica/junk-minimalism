@@ -1,6 +1,7 @@
 // Junk Minimalism — a wind chime of space debris.
-// Each fragment rides an ellipse around an Earth whose centre sits far below
-// the window, so only the top of every orbit crosses the screen. Entering and leaving the
+// The view looks along Earth's axis at the equatorial plane. Earth's centre
+// sits far below the window, so only one stretch of the belt crosses the
+// screen. Fragments are placed from their published orbital elements. Entering and leaving the
 // window rings a bell.
 
 (() => {
@@ -9,7 +10,10 @@
     const COLOR = { field: '#c8b40a', earth: '#ffc0cb', junk: '#00ff7f', held: '#ffa500', ink: '#1a1700' };
     const DOT_RADIUS = { SMALL: 5, MEDIUM: 10, LARGE: 15 };
     const HIT_RADIUS = 24;               // generous target for fingers
-    const SECONDS_PER_MINUTE = 0.5;      // a real minute of orbit takes this long, so a day is ~12 min
+    const TIME_SCALE = 120;              // orbit time runs this much faster than the clock: a day in 12 min
+    const EARTH_RADIUS = 6378.137;       // km
+    const MU = 398600.4418;              // km^3/s^2, Earth's gravitational parameter
+    const RAD = Math.PI / 180;
     const GEO_ALTITUDE = 35786;          // km, the geostationary belt
     const ALTITUDE_KNEE = 500;           // km either side of the belt drawn roughly to scale
     const PITCHES = [62, 64, 68, 71];    // D, E, G#, B as MIDI notes in octave 4
@@ -41,6 +45,10 @@
     let hovered = null;
     let pointer = null;
     let lastFrame = 0;
+    let simTime = Date.now() / 1000;     // seconds; runs at TIME_SCALE
+    let skyTop = 0;                      // right ascension at the top of the screen
+    let floor = 0;
+    let span = 1;
 
     // ---------- layout ----------
 
@@ -61,26 +69,75 @@
         view = { w, h, cx: w / 2, cy: surface + earth, earth, rMin, rMax };
 
         for (const p of pieces) {
-            const near = view.rMin + p.low * (view.rMax - view.rMin);
-            const far = view.rMin + p.high * (view.rMax - view.rMin);
-            p.a = (near + far) / 2;
-            p.e = (far - near) / (far + near);
             place(p);
             p.visible = inView(p);
         }
     }
 
-    // Earth sits at one focus of the ellipse. Solving Kepler's equation makes
-    // the fragment hurry through perigee and linger at apogee.
+    // Distance from the belt on a log scale, so a few hundred km and tens of
+    // thousands of km can share one screen.
+    function lift(altitude) {
+        const d = altitude - GEO_ALTITUDE;
+        return Math.sign(d) * Math.log1p(Math.abs(d) / ALTITUDE_KNEE);
+    }
+
+    // Two-body propagation from the fragment's elements to the current
+    // simulated time: where it is on its ellipse, how far out, and which way
+    // that points once the tilted orbit is laid flat on the equatorial plane.
     function place(p) {
-        let E = p.anomaly;
-        for (let i = 0; i < 5; i++) {
-            E -= (E - p.e * Math.sin(E) - p.anomaly) / (1 - p.e * Math.cos(E));
+        const o = p.orbit;
+        const t = simTime - p.lag;
+        const M = o.ma + o.n * (t - o.epoch);
+        let E = M;
+        for (let i = 0; i < 8; i++) {
+            E -= (E - o.e * Math.sin(E) - M) / (1 - o.e * Math.cos(E));
         }
-        const r = p.a * (1 - p.e * Math.cos(E));
-        const nu = 2 * Math.atan2(Math.sqrt(1 + p.e) * Math.sin(E / 2), Math.sqrt(1 - p.e) * Math.cos(E / 2));
-        p.x = view.cx + r * Math.cos(p.turn + nu);
-        p.y = view.cy + r * Math.sin(p.turn + nu);
+        const nu = 2 * Math.atan2(Math.sqrt(1 + o.e) * Math.sin(E / 2), Math.sqrt(1 - o.e) * Math.cos(E / 2));
+        const km = o.a * (1 - o.e * Math.cos(E));
+        const u = o.argp + nu;
+        const ra = o.raan + Math.atan2(Math.cos(o.i) * Math.sin(u), Math.cos(u));
+        const r = view.rMin + ((lift(km - EARTH_RADIUS) - floor) / span) * (view.rMax - view.rMin);
+        const angle = ra - skyTop - Math.PI / 2;
+        p.x = view.cx + r * Math.cos(angle);
+        p.y = view.cy + r * Math.sin(angle);
+    }
+
+    // Greenwich sidereal angle: the direction in the sky that is over the
+    // prime meridian at a given moment.
+    function siderealAngle(seconds) {
+        const days = seconds / 86400 + 2440587.5 - 2451545.0;
+        return ((280.46061837 + 360.98564736629 * days) % 360) * RAD;
+    }
+
+    function orbitOf(d) {
+        if (d.el) {
+            const n = d.el.n * 2 * Math.PI / 86400;
+            return {
+                known: true,
+                epoch: Date.parse(d.el.epoch.slice(0, 23) + 'Z') / 1000,
+                n,
+                a: Math.cbrt(MU / (n * n)),
+                e: d.el.e,
+                i: d.el.i * RAD,
+                raan: d.el.raan * RAD,
+                argp: d.el.argp * RAD,
+                ma: d.el.ma * RAD,
+            };
+        }
+        // No published elements: keep the catalogued size, shape and tilt of
+        // the orbit and place the fragment on it at random.
+        const near = EARTH_RADIUS + d.perigee;
+        const far = EARTH_RADIUS + d.apogee;
+        const turn = () => Math.random() * Math.PI * 2;
+        return {
+            known: false,
+            epoch: simTime,
+            n: 2 * Math.PI / (d.period * 60),
+            a: (near + far) / 2,
+            e: (far - near) / (far + near),
+            i: (d.inclination || 0) * RAD,
+            raan: turn(), argp: turn(), ma: turn(),
+        };
     }
 
     function inView(p) {
@@ -90,16 +147,14 @@
     // ---------- data ----------
 
     function prepare(rows) {
-        // Most debris stays within a few thousand km of the geostationary belt
-        // while a few strays swing far above and below it. A log scale centred
-        // on the belt keeps both readable.
-        const lift = alt => {
-            const d = alt - GEO_ALTITUDE;
-            return Math.sign(d) * Math.log1p(Math.abs(d) / ALTITUDE_KNEE);
-        };
-        const floor = Math.min(...rows.map(d => lift(d.perigee)));
-        const ceiling = Math.max(...rows.map(d => lift(d.apogee)));
-        const span = (ceiling - floor) || 1;
+        // The page opens on the stretch of the belt that is over the prime
+        // meridian right now.
+        simTime = Date.now() / 1000;
+        skyTop = siderealAngle(simTime);
+        const orbits = rows.map(orbitOf);
+        floor = Math.min(...orbits.map(o => lift(o.a * (1 - o.e) - EARTH_RADIUS)));
+        const ceiling = Math.max(...orbits.map(o => lift(o.a * (1 + o.e) - EARTH_RADIUS)));
+        span = (ceiling - floor) || 1;
 
         // Pitch follows inclination: the flattest quarter of the orbits ring the
         // lowest note, the most tilted quarter the highest.
@@ -107,23 +162,18 @@
         const note = new Map(byTilt.map((d, i) =>
             [d.id, PITCHES[Math.min(PITCHES.length - 1, Math.floor(i * PITCHES.length / rows.length))]]));
 
-        pieces = rows.map(d => {
+        pieces = rows.map((d, index) => {
             const size = DOT_RADIUS[d.size] ? d.size : 'SMALL';
             return {
                 data: d,
                 size,
                 r: DOT_RADIUS[size],
-                low: (lift(d.perigee) - floor) / span,
-                high: (lift(d.apogee) - floor) / span,
-                // The catalog does not say where a fragment is on its orbit or
-                // which way the ellipse points, so both start at random.
-                anomaly: Math.random() * Math.PI * 2,
-                turn: Math.random() * Math.PI * 2,
-                speed: (Math.PI * 2) / (d.period * SECONDS_PER_MINUTE),
+                orbit: orbits[index],
+                lag: 0,              // simulated seconds this fragment has spent held
                 midi: note.get(d.id) + 12 * OCTAVE[size],
                 held: false,
                 visible: false,
-                a: 0, e: 0, x: 0, y: 0,
+                x: 0, y: 0,
                 button: null,
             };
         });
@@ -142,6 +192,7 @@
             [country, year && `launched ${year}`].filter(Boolean).join(' · '),
             [`${km(d.perigee)} to ${km(d.apogee)} km up`, d.inclination != null && `tilted ${d.inclination.toFixed(1)}°`]
                 .filter(Boolean).join(' · '),
+            d.el ? `tracked ${d.el.epoch.slice(0, 10)}` : 'position not published, placed at random',
         ];
     }
 
@@ -346,9 +397,12 @@
     motionBtn.addEventListener('click', () => setPlaying(!playing));
 
     function step(dt) {
+        simTime += dt * TIME_SCALE;
         for (const p of pieces) {
-            if (p.held) continue;
-            p.anomaly = (p.anomaly + p.speed * dt) % (Math.PI * 2);
+            if (p.held) {
+                p.lag += dt * TIME_SCALE;
+                continue;
+            }
             place(p);
             const now = inView(p);
             if (now !== p.visible) {
@@ -419,21 +473,20 @@
         ctx.font = '700 14px "Helvetica Neue", Helvetica, Arial, sans-serif';
         const w1 = ctx.measureText(lines[0]).width;
         ctx.font = '400 13px "Helvetica Neue", Helvetica, Arial, sans-serif';
-        const width = Math.max(w1, ctx.measureText(lines[1]).width, ctx.measureText(lines[2]).width);
+        const width = Math.max(w1, ...lines.slice(1).map(line => ctx.measureText(line).width));
 
         let x = p.x + p.r + pad;
         if (x + width > view.w - 8) x = p.x - p.r - pad - width;
         x = Math.max(8, Math.min(x, view.w - width - 8));
         // If the label had to slide over the dot, lift it clear instead.
         const overlaps = x < p.x + p.r + 4 && x + width > p.x - p.r - 4;
-        const y = Math.max(20, Math.min(overlaps ? p.y - p.r - 48 : p.y - 18, view.h - 48));
+        const y = Math.max(20, Math.min(overlaps ? p.y - p.r - 65 : p.y - 26, view.h - 65));
 
         ctx.fillStyle = COLOR.ink;
         ctx.font = '700 14px "Helvetica Neue", Helvetica, Arial, sans-serif';
         ctx.fillText(lines[0], x, y);
         ctx.font = '400 13px "Helvetica Neue", Helvetica, Arial, sans-serif';
-        ctx.fillText(lines[1], x, y + 18);
-        ctx.fillText(lines[2], x, y + 35);
+        lines.slice(1).forEach((line, i) => ctx.fillText(line, x, y + 18 + i * 17));
     }
 
     // ---------- pointer ----------
@@ -498,11 +551,15 @@
     layout();
     requestAnimationFrame(frame);
 
-    fetch('data/debris.json')
-        .then(res => {
-            if (!res.ok) throw new Error(res.status);
-            return res.json();
-        })
+    // data/live.json is refreshed daily on the server; data/debris.json is the
+    // snapshot committed with the code, used wherever the live file is absent.
+    const load = url => fetch(url).then(res => {
+        if (!res.ok) throw new Error(`${url}: ${res.status}`);
+        return res.json();
+    });
+
+    load('data/live.json')
+        .catch(() => load('data/debris.json'))
         .then(doc => {
             const rows = Array.isArray(doc) ? doc : doc.pieces;
             parents = doc.parents || {};
@@ -510,8 +567,10 @@
             buildCredits();
             const note = document.getElementById('data-note');
             if (note) {
+                const located = rows.filter(d => d.el).length;
                 note.textContent = `${rows.length} fragments are in the sky` +
-                    (doc.updated ? `, as catalogued on ${doc.updated}.` : '.');
+                    (doc.updated ? `, as catalogued on ${doc.updated}` : '') +
+                    `. ${located} are placed from published tracking; the other ${rows.length - located} have no published position and are placed at random on their known orbits.`;
             }
         })
         .catch(err => {

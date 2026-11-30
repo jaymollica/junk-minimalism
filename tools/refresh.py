@@ -1,25 +1,31 @@
 #!/usr/bin/env python3
 """Rebuild data/debris.json from CelesTrak's public satellite catalog.
 
-    python3 tools/refresh.py [path/to/satcat.csv]
+    python3 tools/refresh.py              # writes data/live.json (not in git)
+    python3 tools/refresh.py --snapshot   # writes data/debris.json (committed)
+    python3 tools/refresh.py --satcat FILE --elements FILE   # use local copies
 
-With no argument it downloads https://celestrak.org/pub/satcat.csv (no login
-needed). Keeps debris that is still in orbit around Earth with a period of
+Downloads https://celestrak.org/pub/satcat.csv and the current orbital
+elements of everything named DEB (no login needed). Keeps debris that is still in orbit around Earth with a period of
 1300-1600 minutes: the geostationary belt plus the graveyard and drift
 orbits either side of it.
 """
+import argparse
 import csv
 import datetime
 import io
 import json
+import os
 import re
 import sys
 import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "data/debris.json"
+LIVE = ROOT / "data/live.json"
+SNAPSHOT = ROOT / "data/debris.json"
 SOURCE = "https://celestrak.org/pub/satcat.csv"
+ELEMENTS = "https://celestrak.org/NORAD/elements/gp.php?NAME=DEB&FORMAT=json"
 PERIOD_BAND = (1300.0, 1600.0)
 MIN_EXPECTED = 10   # fewer than this means the download or format is wrong
 
@@ -67,16 +73,43 @@ def size_class(rcs):
     return "SMALL", True
 
 
-def load():
-    if len(sys.argv) > 1:
-        return Path(sys.argv[1]).read_text()
-    req = urllib.request.Request(SOURCE, headers={"User-Agent": "junk-refresh"})
-    with urllib.request.urlopen(req, timeout=120) as resp:
+def load(path, url):
+    if path:
+        return Path(path).read_text()
+    req = urllib.request.Request(url, headers={"User-Agent": "junk-refresh"})
+    with urllib.request.urlopen(req, timeout=180) as resp:
         return resp.read().decode("utf-8")
 
 
+def elements_by_id(text):
+    """Current orbital elements, trimmed to what the page propagates."""
+    out = {}
+    for row in json.loads(text):
+        out[int(row["NORAD_CAT_ID"])] = {
+            "epoch": row["EPOCH"],
+            "n": row["MEAN_MOTION"],            # revolutions per day
+            "e": row["ECCENTRICITY"],
+            "i": row["INCLINATION"],            # degrees, as are the next three
+            "raan": row["RA_OF_ASC_NODE"],
+            "argp": row["ARG_OF_PERICENTER"],
+            "ma": row["MEAN_ANOMALY"],
+        }
+    return out
+
+
 def main():
-    rows = list(csv.DictReader(io.StringIO(load())))
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--snapshot", action="store_true", help="write the committed fallback file")
+    parser.add_argument("--satcat", help="local satcat.csv instead of downloading")
+    parser.add_argument("--elements", help="local elements JSON instead of downloading")
+    args = parser.parse_args()
+    out_path = SNAPSHOT if args.snapshot else LIVE
+
+    try:
+        rows = list(csv.DictReader(io.StringIO(load(args.satcat, SOURCE))))
+        elements = elements_by_id(load(args.elements, ELEMENTS))
+    except (OSError, ValueError, KeyError) as err:
+        sys.exit(f"Could not fetch or read CelesTrak data ({err}); leaving {out_path} untouched.")
     pieces = []
     for row in rows:
         if row.get("OBJECT_TYPE") != "DEB" or row.get("DECAY_DATE"):
@@ -102,23 +135,30 @@ def main():
             "perigee": num(row.get("PERIGEE")),
             "period": period,
             "inclination": num(row.get("INCLINATION")),
+            "el": elements.get(int(row["NORAD_CAT_ID"])),
         })
 
     if len(pieces) < MIN_EXPECTED:
         sys.exit(f"Only {len(pieces)} debris objects found in {len(rows)} rows; "
-                 f"leaving {OUT} untouched.")
+                 f"leaving {out_path} untouched.")
+    located = sum(1 for p in pieces if p["el"])
+    if located < len(pieces) / 2:
+        sys.exit(f"Only {located} of {len(pieces)} objects have elements; "
+                 f"leaving {out_path} untouched.")
 
     pieces.sort(key=lambda p: p["id"])
     doc = {
         "source": SOURCE,
-        "updated": datetime.date.today().isoformat(),
+        "updated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d"),
         "parents": json.loads(PARENTS_FILE.read_text()),
         "pieces": pieces,
     }
-    OUT.write_text(json.dumps(doc, indent=1) + "\n")
+    tmp = out_path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(doc, indent=1) + "\n")
+    os.replace(tmp, out_path)
     pictured = sum(1 for p in pieces if p["parent"])
     print(f"{len(pieces)} debris objects (of {len(rows)} catalogued), "
-          f"{pictured} with a parent photo -> {OUT}")
+          f"{located} with current elements, {pictured} with a parent photo -> {out_path}")
 
 
 if __name__ == "__main__":
