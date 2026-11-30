@@ -10,6 +10,40 @@ The equation for calculating the path of an orbit was taken from [this Stack Exc
 
 h/t to Craig for setting me straight with the preprocessing / order of operations.
 
+## What it looks like
+
+A calm day at a quiet Sun: plain mustard.
+
+![Green dots scattered above a pink Earth on a flat mustard field](screenshots/calm.jpg)
+
+The sky is space weather. Three readings each fade their own colour in from the mustard field, as soft rings centred on the Earth:
+
+| Colour | Reading | Starts above | Full at |
+|---|---|---|---|
+| Teal, through the belt | Geomagnetic activity (3-hour ap index) | 10 | 100 |
+| Burnt orange, at the horizon | Sunspot number | 100 | 200 |
+| Orchid, far out | 81-day average of solar radio flux (F10.7) | 130 | 190 |
+
+Any readings can be previewed by adding them to the URL as `ap`, `isn` and `f81`. These use the real numbers from three days:
+
+**Geomagnetic storm, 20 January 2026**: [junk.vaguespac.es/?ap=144&isn=168&f81=150](https://junk.vaguespac.es/?ap=144&isn=168&f81=150)
+
+![The same scene with a teal band through the debris, orange at the horizon and at the top](screenshots/storm.jpg)
+
+**Superstorm, 11 May 2024**: [junk.vaguespac.es/?ap=271&isn=173&f81=164](https://junk.vaguespac.es/?ap=271&isn=173&f81=164)
+
+![A stronger teal band with orchid creeping in at the top](screenshots/superstorm.jpg)
+
+**Active Sun, quiet magnetic field** (invented readings, typical of solar maximum): [junk.vaguespac.es/?ap=5&isn=220&f81=190](https://junk.vaguespac.es/?ap=5&isn=220&f81=190)
+
+![Orange at the horizon and orchid at the top, with mustard between](screenshots/solar-max.jpg)
+
+Holding a piece names it and shows what it came off:
+
+![A held fragment labelled Titan 3C Transtage debris, with a photo of a Transtage in the corner](screenshots/held.jpg)
+
+Press `I` to hide the interface and leave only the sky.
+
 ## Data
 
 The data comes from [CelesTrak's satellite catalog](https://celestrak.org/satcat/) (`https://celestrak.org/pub/satcat.csv`, no login needed), filtered to objects classified as debris that are still in orbit around Earth with a period of 1300 to 1600 minutes: the geostationary belt plus the graveyard and drift orbits either side of it. The first version of this piece used the narrower 1430 to 1450 minute band of the Geosynchronous Report on [space-track.org](https://www.space-track.org/).
