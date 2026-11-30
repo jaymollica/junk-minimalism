@@ -3,10 +3,12 @@
 
     python3 tools/refresh.py              # writes data/live.json (not in git)
     python3 tools/refresh.py --snapshot   # writes data/debris.json (committed)
+    python3 tools/refresh.py --weather    # only data/weather.json (not in git)
     python3 tools/refresh.py --satcat FILE --elements FILE   # use local copies
 
 Downloads https://celestrak.org/pub/satcat.csv and the current orbital
-elements of everything named DEB (no login needed). Keeps debris that is still in orbit around Earth with a period of
+elements of everything named DEB (no login needed). Every run also refreshes
+data/weather.json, the space weather readings that colour the sky. Keeps debris that is still in orbit around Earth with a period of
 1300-1600 minutes: the geostationary belt plus the graveyard and drift
 orbits either side of it.
 """
@@ -27,6 +29,8 @@ SNAPSHOT = ROOT / "data/debris.json"
 SOURCE = "https://celestrak.org/pub/satcat.csv"
 ELEMENTS = "https://celestrak.org/NORAD/elements/gp.php?NAME=DEB&FORMAT=json"
 PERIOD_BAND = (1300.0, 1600.0)
+WEATHER = ROOT / "data/weather.json"
+WEATHER_SOURCE = "https://celestrak.org/SpaceData/SW-Last5Years.csv"
 MIN_EXPECTED = 10   # fewer than this means the download or format is wrong
 
 # Which object each fragment came off, by catalog name. The keys match
@@ -97,12 +101,60 @@ def elements_by_id(text):
     return out
 
 
+def write_json(path, doc):
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(doc, indent=1) + "\n")
+    os.replace(tmp, path)
+
+
+def refresh_weather(path=None):
+    """Yesterday through the day after tomorrow, so the page can find the
+    current three-hour reading even if a refresh or two is missed."""
+    try:
+        rows = {r["DATE"]: r for r in csv.DictReader(io.StringIO(load(path, WEATHER_SOURCE)))}
+    except (OSError, ValueError, KeyError) as err:
+        print(f"Could not fetch space weather ({err}); leaving {WEATHER} untouched.", file=sys.stderr)
+        return False
+    today = datetime.datetime.now(datetime.timezone.utc).date()
+    days = {}
+    for offset in range(-1, 3):
+        date = (today + datetime.timedelta(days=offset)).isoformat()
+        row = rows.get(date)
+        if not row:
+            continue
+        try:
+            days[date] = {
+                "ap": [int(row[f"AP{i}"]) for i in range(1, 9)],    # eight 3-hour readings
+                "apAvg": int(row["AP_AVG"]),
+                "isn": int(row["ISN"]),                             # sunspot number
+                "f81": float(row["F10.7_OBS_LAST81"]),              # 81-day solar flux average
+            }
+        except (KeyError, ValueError):
+            continue
+    if today.isoformat() not in days:
+        print(f"No space weather row for {today}; leaving {WEATHER} untouched.", file=sys.stderr)
+        return False
+    write_json(WEATHER, {
+        "source": WEATHER_SOURCE,
+        "updated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
+        "days": days,
+    })
+    print(f"space weather for {', '.join(days)} -> {WEATHER}")
+    return True
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--snapshot", action="store_true", help="write the committed fallback file")
     parser.add_argument("--satcat", help="local satcat.csv instead of downloading")
     parser.add_argument("--elements", help="local elements JSON instead of downloading")
+    parser.add_argument("--weather", action="store_true", help="refresh only the space weather file")
+    parser.add_argument("--weather-file", help="local SW-Last5Years.csv instead of downloading")
     args = parser.parse_args()
+
+    weather_ok = refresh_weather(args.weather_file)
+    if args.weather:
+        sys.exit(0 if weather_ok else 1)
     out_path = SNAPSHOT if args.snapshot else LIVE
 
     try:
@@ -153,9 +205,7 @@ def main():
         "parents": json.loads(PARENTS_FILE.read_text()),
         "pieces": pieces,
     }
-    tmp = out_path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(doc, indent=1) + "\n")
-    os.replace(tmp, out_path)
+    write_json(out_path, doc)
     pictured = sum(1 for p in pieces if p["parent"])
     print(f"{len(pieces)} debris objects (of {len(rows)} catalogued), "
           f"{located} with current elements, {pictured} with a parent photo -> {out_path}")

@@ -39,6 +39,7 @@ No dependencies and no build step: `index.html`, `style.css` and `junk.js` (canv
 
 - The page loads `data/live.json` if it exists and falls back to `data/debris.json`. Both are generated, don't edit them by hand.
 - `python3 tools/refresh.py` downloads the current CelesTrak catalog and orbital elements and writes `data/live.json`, which is not in git. A daily cron job runs it on the server.
+- Every run also writes `data/weather.json` (not in git): sunspot number, 81-day solar flux and 3-hourly geomagnetic readings from CelesTrak's space weather file. `--weather` refreshes only that, and a second cron job runs it every three hours. These tint the sky; without the file the sky stays mustard. Add `?ap=144&isn=168&f81=150` to the URL to preview any readings.
 - `python3 tools/refresh.py --snapshot` writes `data/debris.json`, the snapshot committed with the code.
 - `data/parents.json` and `img/parents/` hold a picture, caption and credit for the satellite or rocket stage each fragment came off, where a freely licensed one exists on Wikimedia Commons. `PARENT_RULES` in `tools/refresh.py` matches fragments to them by catalog name.
 - `data/raw/satcat-2020.json` is the original 2020 space-track export, kept for the record.

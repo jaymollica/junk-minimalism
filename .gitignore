@@ -1,2 +1,4 @@
 data/live.json
+data/weather.json
 data/*.tmp
+bg-demo.html

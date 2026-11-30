@@ -14,6 +14,14 @@
     const EARTH_RADIUS = 6378.137;       // km
     const MU = 398600.4418;              // km^3/s^2, Earth's gravitational parameter
     const RAD = Math.PI / 180;
+
+    // Space weather tints the sky. Each reading fades its own colour in from
+    // the mustard field: nothing at or below `rest`, everything at `full`.
+    const SKY = {
+        ap: { rest: 10, full: 100, log: true, stops: ['#c8b40a', '#7fb24a', '#1fa392'] },   // geomagnetic activity -> teal
+        isn: { rest: 100, full: 200, stops: ['#c8b40a', '#d9941a', '#d4621a'] },            // sunspot number -> burnt orange
+        f81: { rest: 130, full: 190, stops: ['#c8b40a', '#d98a6a', '#c26aa8'] },            // 81-day solar flux -> orchid
+    };
     const GEO_ALTITUDE = 35786;          // km, the geostationary belt
     const ALTITUDE_KNEE = 500;           // km either side of the belt drawn roughly to scale
     const PITCHES = [62, 64, 68, 71];    // D, E, G#, B as MIDI notes in octave 4
@@ -49,6 +57,9 @@
     let skyTop = 0;                      // right ascension at the top of the screen
     let floor = 0;
     let span = 1;
+    let sky = null;                      // { heat, aurora, dusk } as rgb, or null for a flat field
+    let skyOn = true;
+    let skyClock = 0;
 
     // ---------- layout ----------
 
@@ -413,11 +424,107 @@
         }
     }
 
+    // ---------- sky ----------
+
+    const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+    const blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+    const css = c => `rgb(${c.map(Math.round).join(',')})`;
+    const ease = t => t * t * (3 - 2 * t);
+
+    function strength(key, value) {
+        const s = SKY[key];
+        if (!(value > s.rest)) return 0;
+        const t = s.log
+            ? Math.log(value / s.rest) / Math.log(s.full / s.rest)
+            : (value - s.rest) / (s.full - s.rest);
+        return Math.min(1, t);
+    }
+
+    function tint(key, value) {
+        const t = strength(key, value);
+        const [a, b, c] = SKY[key].stops.map(rgb);
+        return t < 0.5 ? blend(a, b, t * 2) : blend(b, c, (t - 0.5) * 2);
+    }
+
+    // The reading for right now: today's row and the last finished 3-hour slot.
+    function currentWeather(doc) {
+        if (!doc || !doc.days) return null;
+        const now = new Date();
+        const key = d => d.toISOString().slice(0, 10);
+        const today = doc.days[key(now)];
+        const yesterday = doc.days[key(new Date(now.getTime() - 86400000))];
+        const dates = Object.keys(doc.days).sort();
+        const day = today || doc.days[dates[dates.length - 1]];
+        if (!day) return null;
+        const slot = Math.floor(now.getUTCHours() / 3) - 1;
+        let ap = day.apAvg;
+        if (today && slot >= 0) ap = today.ap[slot];
+        else if (today && yesterday) ap = yesterday.ap[7];
+        return { ap, isn: day.isn, f81: day.f81 };
+    }
+
+    function setSky(reading) {
+        const params = new URLSearchParams(window.location.search);
+        const merged = Object.assign({}, reading);
+        // ?ap=144&isn=168&f81=150 previews any day's sky.
+        for (const key of Object.keys(SKY)) {
+            if (params.has(key) && isFinite(Number(params.get(key)))) merged[key] = Number(params.get(key));
+        }
+        if (!Object.keys(merged).length) return;
+        const active = Object.keys(SKY).some(key => strength(key, merged[key]) > 0);
+        sky = active
+            ? { heat: tint('isn', merged.isn), aurora: tint('ap', merged.ap), dusk: tint('f81', merged.f81) }
+            : null;
+        const note = document.getElementById('sky-note');
+        if (note) {
+            const pct = key => Math.round(strength(key, merged[key]) * 100);
+            const show = v => (v == null ? 'unknown' : v);
+            note.textContent = `Right now: geomagnetic index ${show(merged.ap)} (${pct('ap')}% teal), ` +
+                `sunspot number ${show(merged.isn)} (${pct('isn')}% orange), ` +
+                `81-day solar flux ${show(merged.f81)} (${pct('f81')}% orchid).` +
+                (active ? '' : ' All three are at rest, so the sky is plain mustard.');
+        }
+        skyBtn.hidden = false;
+    }
+
+    // Soft rings centred on the Earth, the same shape as the orbits: orange at
+    // the horizon, teal through the belt, orchid far out. The blend is eased
+    // at every step and breathes slowly so no band has an edge.
+    function skyFill() {
+        if (!sky || !skyOn) return COLOR.field;
+        const wave = (period, phase = 0) => Math.sin(skyClock * 2 * Math.PI / period + phase);
+        const band = view.rMax - view.earth;
+        const from = view.earth + band * (-0.2 + 0.08 * wave(31));
+        const to = view.earth + band * (1.15 + 0.1 * wave(43, 1));
+        const middle = 0.5 + 0.1 * wave(37, 2);
+        const cx = view.cx + view.w * 0.04 * wave(53, 3);
+        const g = ctx.createRadialGradient(cx, view.cy, Math.max(0, from), cx, view.cy, to);
+        for (let i = 0; i <= 14; i++) {
+            const t = i / 14;
+            g.addColorStop(t, css(t < middle
+                ? blend(sky.heat, sky.aurora, ease(t / middle))
+                : blend(sky.aurora, sky.dusk, ease((t - middle) / (1 - middle)))));
+        }
+        return g;
+    }
+
+    const skyBtn = document.getElementById('sky-toggle');
+    try { skyOn = window.localStorage.getItem('junk-sky') !== 'off'; } catch (err) { /* private mode */ }
+    const labelSky = () => { skyBtn.textContent = skyOn ? 'Hide weather' : 'Show weather'; };
+    labelSky();
+    skyBtn.addEventListener('click', () => {
+        skyOn = !skyOn;
+        try { window.localStorage.setItem('junk-sky', skyOn ? 'on' : 'off'); } catch (err) { /* private mode */ }
+        labelSky();
+        statusEl.textContent = skyOn ? 'Space weather sky shown.' : 'Space weather sky hidden.';
+    });
+
     // ---------- drawing ----------
 
     function draw(dt) {
         const { w, h } = view;
-        ctx.fillStyle = COLOR.field;
+        if (playing) skyClock += dt;
+        ctx.fillStyle = skyFill();
         ctx.fillRect(0, 0, w, h);
 
         ctx.fillStyle = COLOR.earth;
@@ -557,6 +664,8 @@
         if (!res.ok) throw new Error(`${url}: ${res.status}`);
         return res.json();
     });
+
+    load('data/weather.json').then(currentWeather, () => null).then(reading => setSky(reading || {}));
 
     load('data/live.json')
         .catch(() => load('data/debris.json'))
