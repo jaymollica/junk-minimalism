@@ -12,35 +12,24 @@ h/t to Craig for setting me straight with the preprocessing / order of operation
 
 ## Data
 
-The data was taken from the [Geosynchronous Report](https://www.space-track.org/basicspacedata/query/class/satcat/format/html/orderby/NORAD_CAT_ID/PERIOD/1430--1450/CURRENT/Y/DECAY/null-val) on [space-track.org](https://www.space-track.org/) and preprocessed to only include objects classified as "DEBRIS". (A login is required to access the report.)
+The data comes from [CelesTrak's satellite catalog](https://celestrak.org/satcat/) (`https://celestrak.org/pub/satcat.csv`, no login needed), filtered to objects classified as debris that are still in orbit around Earth with a period of 1430 to 1450 minutes. That is the same band as the Geosynchronous Report on [space-track.org](https://www.space-track.org/), which the first version of this piece used.
 
-Here is an example of the data provided per piece of junk:
+CelesTrak gives a radar cross-section in square metres rather than a size class, so sizes are bucketed with space-track's thresholds: under 0.1 m² is small, 0.1 to 1 m² is medium, over 1 m² is large. Many fragments have no measurement and are drawn small.
+
+Here is an example of the data per piece of junk:
 ```
 {
-	"INTLDES": "1963-031A",
-	"NORAD_CAT_ID": "634",
-	"OBJECT_TYPE": "PAYLOAD",
-	"SATNAME": "SYNCOM 2 (A 26)",
-	"COUNTRY": "US",
-	"LAUNCH": "1963-07-26",
-	"SITE": "AFETR",
-	"DECAY": null,
-	"PERIOD": "1435.79",
-	"INCLINATION": "34.04",
-	"APOGEE": "35806",
-	"PERIGEE": "35755",
-	"COMMENT": null,
-	"COMMENTCODE": null,
-	"RCSVALUE": "0",
-	"RCS_SIZE": "LARGE",
-	"FILE": "7448",
-	"LAUNCH_YEAR": "1963",
-	"LAUNCH_NUM": "31",
-	"LAUNCH_PIECE": "A",
-	"CURRENT": "Y",
-	"OBJECT_NAME": "SYNCOM 2 (A 26)",
-	"OBJECT_ID": "1963-031A",
-	"OBJECT_NUMBER": "634"
+	"id": 11581,
+	"name": "EKRAN 2 DEB",
+	"designator": "1977-092H",
+	"country": "CIS",
+	"launch": "1977-09-20",
+	"size": "LARGE",
+	"sizeMeasured": true,
+	"apogee": 35841.0,
+	"perigee": 35694.0,
+	"period": 1435.12,
+	"inclination": 3.72
 }
 ```
 
@@ -49,9 +38,8 @@ Here is an example of the data provided per piece of junk:
 No dependencies and no build step: `index.html`, `style.css` and `junk.js` (canvas + Web Audio).
 
 - `data/debris.json` is what the page loads. It is generated, don't edit it by hand.
-- `data/raw/` holds the untouched space-track exports.
-- `python3 tools/build-data.py [raw file]` rebuilds `data/debris.json` from a raw export.
-- `python3 tools/refresh.py` logs in to space-track, saves today's report to `data/raw/` and rebuilds. It reads `SPACETRACK_USER` and `SPACETRACK_PASS` from the environment or `/etc/junk/spacetrack.env`.
+- `python3 tools/refresh.py` downloads the current CelesTrak catalog and rebuilds `data/debris.json`.
+- `data/raw/satcat-2020.json` is the original 2020 space-track export, kept for the record.
 - `tools/og.svg` is the source of the share image: `rsvg-convert -w 1200 -h 630 tools/og.svg -o og.png`.
 
 The first version of this piece (p5.js) is in the git history before the rebuild.

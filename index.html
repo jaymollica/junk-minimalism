@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Junk — a wind chime of space debris</title>
-    <meta name="description" content="Pieces of geosynchronous space junk, mapped from space-track.org data into a minimalist wind chime. Each one rings as it drifts in and out of view.">
+    <meta name="description" content="Pieces of geosynchronous space junk, mapped from CelesTrak data into a minimalist wind chime. Each one rings as it drifts in and out of view.">
     <link rel="canonical" href="https://junk.vaguespac.es/">
 
     <meta property="og:type" content="website">
@@ -64,11 +64,11 @@
         <ul class="key">
             <li><strong>Height of the arc</strong> is the apogee, the farthest the fragment gets from Earth.</li>
             <li><strong>Speed</strong> is the orbital period. Shorter periods move faster.</li>
-            <li><strong>Size and octave</strong> follow the radar cross-section class: small pieces ring high, large ones low.</li>
+            <li><strong>Size and octave</strong> follow the radar cross-section: small pieces ring high, large ones low. Fragments nobody has measured are drawn small.</li>
             <li><strong>Pitch</strong> is fixed per fragment, one of D, E, G♯ or B.</li>
         </ul>
         <p>Click, tap, or use the Debris list to hold a fragment still. Held fragments turn orange and keep their name showing.</p>
-        <p>Data: the Geosynchronous Report from <a href="https://www.space-track.org/">space-track.org</a>, filtered to objects classified as debris. <span id="data-note"></span></p>
+        <p>Data: the satellite catalog from <a href="https://celestrak.org/satcat/">CelesTrak</a>, filtered to debris still in orbit with a period of 1,430 to 1,450 minutes. <span id="data-note"></span></p>
         <p>By <a href="https://vaguespac.es/">Jay Mollica</a>. Source on <a href="https://github.com/jaymollica/junk-minimalism">GitHub</a>.</p>
     </dialog>
 

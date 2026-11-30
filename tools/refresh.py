@@ -1,64 +1,93 @@
 #!/usr/bin/env python3
-"""Pull the current geosynchronous report from space-track.org and rebuild
-data/debris.json.
+"""Rebuild data/debris.json from CelesTrak's public satellite catalog.
 
-Credentials come from the environment or from /etc/junk/spacetrack.env:
+    python3 tools/refresh.py [path/to/satcat.csv]
 
-    SPACETRACK_USER=you@example.com
-    SPACETRACK_PASS=...
-
-    python3 tools/refresh.py
+With no argument it downloads https://celestrak.org/pub/satcat.csv (no login
+needed). Keeps debris that is still in orbit around Earth with a period of
+1430-1450 minutes, the same band as space-track's Geosynchronous Report.
 """
+import csv
 import datetime
-import http.cookiejar
+import io
 import json
-import os
-import subprocess
 import sys
-import urllib.parse
 import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ENV_FILE = Path("/etc/junk/spacetrack.env")
-BASE = "https://www.space-track.org"
-QUERY = ("/basicspacedata/query/class/satcat/PERIOD/1430--1450/CURRENT/Y"
-         "/DECAY/null-val/orderby/NORAD_CAT_ID/format/json")
+OUT = ROOT / "data/debris.json"
+SOURCE = "https://celestrak.org/pub/satcat.csv"
+PERIOD_BAND = (1430.0, 1450.0)
+MIN_EXPECTED = 10   # fewer than this means the download or format is wrong
 
 
-def credentials():
-    env = dict(os.environ)
-    if ENV_FILE.exists():
-        for line in ENV_FILE.read_text().splitlines():
-            line = line.strip()
-            if line and not line.startswith("#") and "=" in line:
-                key, value = line.split("=", 1)
-                env.setdefault(key.strip(), value.strip().strip("'\""))
-    user, password = env.get("SPACETRACK_USER"), env.get("SPACETRACK_PASS")
-    if not user or not password:
-        sys.exit(f"Set SPACETRACK_USER and SPACETRACK_PASS (env or {ENV_FILE}).")
-    return user, password
+def num(value):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def size_class(rcs):
+    """space-track's radar cross-section classes, in square metres."""
+    if rcs is None:
+        return "SMALL", False
+    if rcs > 1.0:
+        return "LARGE", True
+    if rcs >= 0.1:
+        return "MEDIUM", True
+    return "SMALL", True
+
+
+def load():
+    if len(sys.argv) > 1:
+        return Path(sys.argv[1]).read_text()
+    req = urllib.request.Request(SOURCE, headers={"User-Agent": "junk-refresh"})
+    with urllib.request.urlopen(req, timeout=120) as resp:
+        return resp.read().decode("utf-8")
 
 
 def main():
-    user, password = credentials()
-    opener = urllib.request.build_opener(
-        urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
-    body = urllib.parse.urlencode({"identity": user, "password": password}).encode()
-    with opener.open(BASE + "/ajaxauth/login", body, timeout=60) as resp:
-        reply = resp.read().decode()
-    if "Failed" in reply:
-        sys.exit("space-track login failed: " + reply[:200])
-    with opener.open(BASE + QUERY, timeout=120) as resp:
-        rows = json.loads(resp.read().decode())
-    if not isinstance(rows, list) or not rows:
-        sys.exit("space-track returned no rows: " + str(rows)[:200])
+    rows = list(csv.DictReader(io.StringIO(load())))
+    pieces = []
+    for row in rows:
+        if row.get("OBJECT_TYPE") != "DEB" or row.get("DECAY_DATE"):
+            continue
+        if row.get("ORBIT_CENTER") != "EA":
+            continue
+        period, apogee = num(row.get("PERIOD")), num(row.get("APOGEE"))
+        if period is None or apogee is None:
+            continue
+        if not PERIOD_BAND[0] <= period <= PERIOD_BAND[1]:
+            continue
+        size, measured = size_class(num(row.get("RCS")))
+        pieces.append({
+            "id": int(row["NORAD_CAT_ID"]),
+            "name": row.get("OBJECT_NAME") or "UNKNOWN",
+            "designator": row.get("OBJECT_ID"),
+            "country": row.get("OWNER"),
+            "launch": row.get("LAUNCH_DATE"),
+            "size": size,
+            "sizeMeasured": measured,
+            "apogee": apogee,
+            "perigee": num(row.get("PERIGEE")),
+            "period": period,
+            "inclination": num(row.get("INCLINATION")),
+        })
 
-    stamp = datetime.date.today().isoformat()
-    raw = ROOT / f"data/raw/satcat-{stamp}.json"
-    raw.write_text(json.dumps(rows, separators=(",", ":")))
-    print(f"{len(rows)} catalogued objects -> {raw}")
-    subprocess.run([sys.executable, str(ROOT / "tools/build-data.py"), str(raw)], check=True)
+    if len(pieces) < MIN_EXPECTED:
+        sys.exit(f"Only {len(pieces)} debris objects found in {len(rows)} rows; "
+                 f"leaving {OUT} untouched.")
+
+    pieces.sort(key=lambda p: p["id"])
+    doc = {
+        "source": SOURCE,
+        "updated": datetime.date.today().isoformat(),
+        "pieces": pieces,
+    }
+    OUT.write_text(json.dumps(doc, indent=1) + "\n")
+    print(f"{len(pieces)} debris objects (of {len(rows)} catalogued) -> {OUT}")
 
 
 if __name__ == "__main__":

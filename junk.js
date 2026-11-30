@@ -9,7 +9,7 @@
     const COLOR = { field: '#c8b40a', earth: '#ffc0cb', junk: '#00ff7f', held: '#ffa500', ink: '#1a1700' };
     const DOT_RADIUS = { SMALL: 5, MEDIUM: 10, LARGE: 15 };
     const HIT_RADIUS = 24;               // generous target for fingers
-    const REVOLUTION = [150, 420];       // seconds per lap, fastest to slowest
+    const REVOLUTION = [240, 660];       // seconds per lap, fastest to slowest
     const PITCHES = [62, 64, 68, 71];    // D, E, G#, B as MIDI notes in octave 4
     const OCTAVE = { SMALL: 1, MEDIUM: 0, LARGE: -1 };
     const COUNTRY = {
@@ -405,10 +405,14 @@
             if (!res.ok) throw new Error(res.status);
             return res.json();
         })
-        .then(rows => {
+        .then(doc => {
+            const rows = Array.isArray(doc) ? doc : doc.pieces;
             prepare(rows);
             const note = document.getElementById('data-note');
-            if (note) note.textContent = `${rows.length} fragments are in the sky right now.`;
+            if (note) {
+                note.textContent = `${rows.length} fragments are in the sky` +
+                    (doc.updated ? `, as catalogued on ${doc.updated}.` : '.');
+            }
         })
         .catch(err => {
             document.getElementById('tagline').textContent = 'The debris data could not be loaded. Try reloading.';
