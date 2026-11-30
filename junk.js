@@ -98,6 +98,12 @@
         const ceiling = Math.max(...rows.map(d => lift(d.apogee)));
         const span = (ceiling - floor) || 1;
 
+        // Pitch follows inclination: the flattest quarter of the orbits ring the
+        // lowest note, the most tilted quarter the highest.
+        const byTilt = rows.slice().sort((a, b) => (a.inclination || 0) - (b.inclination || 0));
+        const note = new Map(byTilt.map((d, i) =>
+            [d.id, PITCHES[Math.min(PITCHES.length - 1, Math.floor(i * PITCHES.length / rows.length))]]));
+
         pieces = rows.map(d => {
             const size = DOT_RADIUS[d.size] ? d.size : 'SMALL';
             return {
@@ -111,7 +117,7 @@
                 anomaly: Math.random() * Math.PI * 2,
                 turn: Math.random() * Math.PI * 2,
                 speed: (Math.PI * 2) / (d.period * SECONDS_PER_MINUTE),
-                midi: PITCHES[d.id % PITCHES.length] + 12 * OCTAVE[size],
+                midi: note.get(d.id) + 12 * OCTAVE[size],
                 held: false,
                 visible: false,
                 a: 0, e: 0, x: 0, y: 0,
@@ -129,8 +135,11 @@
         const year = d.launch ? d.launch.slice(0, 4) : null;
         const country = COUNTRY[d.country] || d.country;
         const km = n => Math.round(n).toLocaleString('en-US');
-        return [country, year && `launched ${year}`, `${km(d.perigee)} to ${km(d.apogee)} km up`]
-            .filter(Boolean).join(' · ');
+        return [
+            [country, year && `launched ${year}`].filter(Boolean).join(' · '),
+            [`${km(d.perigee)} to ${km(d.apogee)} km up`, d.inclination != null && `tilted ${d.inclination.toFixed(1)}°`]
+                .filter(Boolean).join(' · '),
+        ];
     }
 
     // ---------- list dialog ----------
@@ -148,7 +157,7 @@
             name.textContent = p.data.name;
             const meta = document.createElement('span');
             meta.className = 'meta';
-            meta.textContent = describe(p.data);
+            meta.textContent = describe(p.data).join(' · ');
             text.append(name, meta);
             const state = document.createElement('span');
             state.className = 'state';
@@ -334,25 +343,26 @@
 
     function label(p) {
         const pad = 12;
-        const lines = [p.data.name + (p.held ? ' (held)' : ''), describe(p.data)];
+        const lines = [p.data.name + (p.held ? ' (held)' : ''), ...describe(p.data)];
         ctx.textBaseline = 'middle';
         ctx.font = '700 14px "Helvetica Neue", Helvetica, Arial, sans-serif';
         const w1 = ctx.measureText(lines[0]).width;
         ctx.font = '400 13px "Helvetica Neue", Helvetica, Arial, sans-serif';
-        const width = Math.max(w1, ctx.measureText(lines[1]).width);
+        const width = Math.max(w1, ctx.measureText(lines[1]).width, ctx.measureText(lines[2]).width);
 
         let x = p.x + p.r + pad;
         if (x + width > view.w - 8) x = p.x - p.r - pad - width;
         x = Math.max(8, Math.min(x, view.w - width - 8));
         // If the label had to slide over the dot, lift it clear instead.
         const overlaps = x < p.x + p.r + 4 && x + width > p.x - p.r - 4;
-        const y = Math.max(20, Math.min(overlaps ? p.y - p.r - 30 : p.y - 9, view.h - 30));
+        const y = Math.max(20, Math.min(overlaps ? p.y - p.r - 48 : p.y - 18, view.h - 48));
 
         ctx.fillStyle = COLOR.ink;
         ctx.font = '700 14px "Helvetica Neue", Helvetica, Arial, sans-serif';
         ctx.fillText(lines[0], x, y);
         ctx.font = '400 13px "Helvetica Neue", Helvetica, Arial, sans-serif';
         ctx.fillText(lines[1], x, y + 18);
+        ctx.fillText(lines[2], x, y + 35);
     }
 
     // ---------- pointer ----------
