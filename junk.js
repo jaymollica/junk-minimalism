@@ -58,7 +58,6 @@
     let floor = 0;
     let span = 1;
     let sky = null;                      // { heat, aurora, dusk } as rgb, or null for a flat field
-    let skyOn = true;
     let skyClock = 0;
 
     // ---------- layout ----------
@@ -484,14 +483,13 @@
                 `81-day solar flux ${show(merged.f81)} (${pct('f81')}% orchid).` +
                 (active ? '' : ' All three are at rest, so the sky is plain mustard.');
         }
-        skyBtn.hidden = false;
     }
 
     // Soft rings centred on the Earth, the same shape as the orbits: orange at
     // the horizon, teal through the belt, orchid far out. The blend is eased
     // at every step and breathes slowly so no band has an edge.
     function skyFill() {
-        if (!sky || !skyOn) return COLOR.field;
+        if (!sky) return COLOR.field;
         const wave = (period, phase = 0) => Math.sin(skyClock * 2 * Math.PI / period + phase);
         const band = view.rMax - view.earth;
         const from = view.earth + band * (-0.2 + 0.08 * wave(31));
@@ -507,17 +505,6 @@
         }
         return g;
     }
-
-    const skyBtn = document.getElementById('sky-toggle');
-    try { skyOn = window.localStorage.getItem('junk-sky') !== 'off'; } catch (err) { /* private mode */ }
-    const labelSky = () => { skyBtn.textContent = skyOn ? 'Hide weather' : 'Show weather'; };
-    labelSky();
-    skyBtn.addEventListener('click', () => {
-        skyOn = !skyOn;
-        try { window.localStorage.setItem('junk-sky', skyOn ? 'on' : 'off'); } catch (err) { /* private mode */ }
-        labelSky();
-        statusEl.textContent = skyOn ? 'Space weather sky shown.' : 'Space weather sky hidden.';
-    });
 
     // ---------- drawing ----------
 
@@ -638,6 +625,45 @@
         dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
         dialog.addEventListener('close', () => opener.focus());
     }
+
+    // ---------- hide UI ----------
+
+    // Hiding the UI leaves only the sky. A Show UI button stays in the corner;
+    // it fades out when nothing is happening and comes back on any movement,
+    // touch, key press or keyboard focus. Escape also brings the UI back.
+    const hideBtn = document.getElementById('hide-ui');
+    const showBtn = document.getElementById('show-ui');
+    let idleTimer = 0;
+
+    function wake() {
+        if (showBtn.hidden) return;
+        showBtn.classList.remove('idle');
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => showBtn.classList.add('idle'), 3000);
+    }
+
+    function setUiHidden(hidden) {
+        header.hidden = hidden;
+        showBtn.hidden = !hidden;
+        layout();
+        if (hidden) {
+            showBtn.focus();
+            wake();
+        } else {
+            clearTimeout(idleTimer);
+            hideBtn.focus();
+        }
+        statusEl.textContent = hidden ? 'Interface hidden. Press Escape to show it.' : 'Interface shown.';
+    }
+
+    hideBtn.addEventListener('click', () => setUiHidden(true));
+    showBtn.addEventListener('click', () => setUiHidden(false));
+    for (const type of ['pointermove', 'pointerdown', 'keydown']) {
+        window.addEventListener(type, wake, { passive: true });
+    }
+    window.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && header.hidden && !document.querySelector('dialog[open]')) setUiHidden(false);
+    });
 
     // ---------- run ----------
 
